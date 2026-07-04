@@ -1,0 +1,20 @@
+# Database
+sqlalchemy
+psycopg2-binary
+
+# Orchestration & Scheduling
+prefect
+
+# NLP & AI Enrichment
+gliner
+groq
+
+# Playwright & Vision AI
+playwright
+google-genai
+pillow
+tenacity
+
+# Utilities
+python-dotenv
+httpx
