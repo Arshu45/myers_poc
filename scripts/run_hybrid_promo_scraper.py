@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from database.connection import get_session
 from database.models import Competitor, Promotion
-from extractor.hybrid_extractor import HybridPromoExtractor
+from extractor.hybrid_promo_extractor import HybridPromoExtractor
 
 logging.basicConfig(
     level=logging.INFO,

@@ -235,9 +235,7 @@ def enrich_promotions(batch_size: int = 50) -> dict:
         while True:
             query = session.query(Promotion).filter(
                 Promotion.raw_text.isnot(None),
-                Promotion.promo_type.is_(None),
-                Promotion.discount_max.is_(None),
-                Promotion.flat_value.is_(None),
+                Promotion.is_enriched == False,  # noqa: E712
             )
 
             if seen_ids:
@@ -279,6 +277,7 @@ def enrich_promotions(batch_size: int = 50) -> dict:
                     promo.user_type    = structured['user_type']
                     promo.promo_type   = promo_type
                     promo.category     = category
+                    promo.is_enriched  = True
 
                     session.commit()
                     enriched += 1
@@ -301,66 +300,5 @@ def enrich_promotions(batch_size: int = 50) -> dict:
     print(f"Enrichment complete: {enriched} enriched, {errors} errors.")
     return summary
 
-def enrich_product_categories() -> dict:
-    """
-    Highly optimized AI category enrichment for product snapshots.
-    Extracts only distinct, unmapped category_labels, runs GLiNER on them,
-    and bulk-updates the database.
-    """
-    from database.models import ProductSnapshot
-    model = get_model()
-    session = get_session()
-    enriched_labels = 0
-    updated_products = 0
-
-    try:
-        # Find unique category labels that haven't been mapped
-        query = session.query(ProductSnapshot.category_label).filter(
-            ProductSnapshot.category_label.isnot(None),
-            ProductSnapshot.master_category.is_(None)
-        ).distinct()
-        
-        unmapped_labels = [row[0] for row in query.all()]
-        
-        if unmapped_labels:
-            print(f"Found {len(unmapped_labels)} unique unmapped category labels. Running GLiNER inference...")
-            
-            for label in unmapped_labels:
-                # Ask GLiNER what category this label belongs to
-                entities = model.predict_entities(label, ["product category"])
-                
-                category_entity = entities[0]['text'] if entities else None
-                
-                # Use our smart matching to map GLiNER's prediction (or the raw label) to PROMOTION_CATEGORIES
-                master_cat = classify_category(category_entity)
-                if not master_cat:
-                    master_cat = classify_from_raw_text(label)
-                    
-                # Fallback
-                if not master_cat:
-                    master_cat = "Other"
-                    
-                # Bulk update all products sharing this label
-                update_count = session.query(ProductSnapshot).filter(
-                    ProductSnapshot.category_label == label,
-                    ProductSnapshot.master_category.is_(None)
-                ).update({"master_category": master_cat}, synchronize_session=False)
-                
-                session.commit()
-                enriched_labels += 1
-                updated_products += update_count
-                
-    except Exception as e:
-        session.rollback()
-        print(f"Error enriching product categories: {e}")
-    finally:
-        session.close()
-
-    summary = {'unique_labels_enriched': enriched_labels, 'total_products_updated': updated_products}
-    print(f"Product category enrichment complete: {enriched_labels} unique labels mapped, {updated_products} products updated.")
-    return summary
-
-
 if __name__ == "__main__":
     enrich_promotions(batch_size=100)
-    enrich_product_categories()

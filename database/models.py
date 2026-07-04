@@ -17,6 +17,7 @@ class Competitor(Base):
 
     id          = Column(Integer, primary_key=True, autoincrement=True)
     name        = Column(String(100), unique=True, nullable=False)
+    website_url = Column(Text)                                          # Homepage URL of the competitor
     enabled     = Column(Boolean, default=True, nullable=False)
     added_at    = Column(DateTime, default=datetime.utcnow, nullable=False)
     modified_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -86,6 +87,9 @@ class Promotion(Base):
 
     # Deduplication fingerprint: SHA-256 of (source_name + competitor.name + offer_title)
     offer_hash      = Column(String(64), unique=True, nullable=False)
+
+    # Enrichment status — set to True after GLiNER pass runs on this row
+    is_enriched     = Column(Boolean, default=False, nullable=False)
 
     # Timestamps
     scraped_at      = Column(DateTime, nullable=False)  # Last time spider saw this

@@ -11,6 +11,7 @@ groq
 
 # Playwright & Vision AI
 playwright
+playwright-stealth
 google-genai
 pillow
 tenacity
@@ -18,3 +19,6 @@ tenacity
 # Utilities
 python-dotenv
 httpx
+
+# Testing
+pytest
